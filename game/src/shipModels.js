@@ -1,5 +1,4 @@
 import * as THREE from '../vendor/three.module.min.js';
-// 将同色静态零件烘焙为一个网格；船帆保留独立变换，以便收帆。
 function consolidateRigging(group){const batches=new Map();for(const part of [...group.children]){if(!part.isMesh||part.userData.sail)continue;part.updateMatrix();const geometry=part.geometry.index?part.geometry.toNonIndexed():part.geometry.clone();geometry.applyMatrix4(part.matrix);const batch=batches.get(part.material)??{positions:[],normals:[]};for(const value of geometry.attributes.position.array)batch.positions.push(value);for(const value of geometry.attributes.normal.array)batch.normals.push(value);batches.set(part.material,batch);geometry.dispose();part.geometry.dispose();group.remove(part);}for(const [material,batch] of batches){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(batch.positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(batch.normals,3));group.add(new THREE.Mesh(geometry,material));}return group;}
 const materials=new Map(),sails=new Map();
 function paint(color){if(!materials.has(color))materials.set(color,new THREE.MeshStandardMaterial({color,flatShading:true,roughness:.84,side:THREE.DoubleSide}));return materials.get(color);}
@@ -7,7 +6,6 @@ function piece(group,geometry,color,x=0,y=0,z=0){const mesh=new THREE.Mesh(geome
 function box(group,x,y,z,width,height,depth,color){return piece(group,new THREE.BoxGeometry(width,height,depth),color,x,y,z);}
 function spar(group,start,end,radius,color){const from=new THREE.Vector3(...start),to=new THREE.Vector3(...end),axis=to.clone().sub(from);const mesh=piece(group,new THREE.CylinderGeometry(radius*.85,radius,axis.length(),6),color);mesh.position.copy(from).lerp(to,.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());return mesh;}
 function face(group,verts,color){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts.flat(),3));geo.computeVertexNormals();return piece(group,geo,color);}
-// 船帆直接绘制织物、拼缝、染色纹章，绝不读取图片。
 function heraldicCanvas(kind,emblem){const key=kind+emblem;if(sails.has(key))return sails.get(key);const canvas=document.createElement('canvas');canvas.width=512;canvas.height=384;const ctx=canvas.getContext('2d');const royal=kind==='royal'||kind==='flagship',gold=kind==='merchant';ctx.fillStyle=royal?'#f4dfab':gold?'#e5ac38':'#222632';ctx.fillRect(0,0,512,384);
  for(let stripe=0;stripe<8;stripe++){if(royal&&stripe%2===0){ctx.fillStyle='#aa3437';ctx.fillRect(stripe*64,0,64,384);}ctx.fillStyle='rgba(205,171,115,.15)';ctx.fillRect(stripe*64+2,0,2,384);}
  ctx.strokeStyle=royal?'#c09b60':'#ad8856';ctx.lineWidth=6;ctx.strokeRect(10,10,492,364);ctx.lineWidth=1;ctx.strokeRect(20,19,472,346);

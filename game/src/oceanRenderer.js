@@ -1,5 +1,4 @@
 import * as THREE from '../vendor/three.module.min.js';
-// 同一组太阳方向驱动天幕圆盘和浪面反射，避免反光脱离地平线。
 const noise=`float hash(vec2 p){return fract(sin(mod(dot(p,vec2(127.1,311.7)),6.283185))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);} `;
 const sun=`normalize(vec3(.10,.075,-1.))`;
 export function createGoldenHourOcean(canvas){
