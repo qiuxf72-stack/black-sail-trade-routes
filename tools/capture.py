@@ -29,6 +29,13 @@ with ExitStack() as stack:
         page.goto(base+'/'+shot['query'])
         page.wait_for_function('window.__GAME_READY__ === true',timeout=30000)
         page.evaluate('document.fonts.ready')
+        if shot['name']=='3-chart.jpg':
+            chart=page.locator('.map').bounding_box()
+            shop=page.locator('.docked .card').bounding_box()
+            assert shop['y']+shop['height']+5 <= 680, '商馆底部超出可用视口'
+            assert shop['y']-5 > chart['y']+chart['height'], '商馆遮挡海图'
+            assert page.locator('.card').evaluate('(card)=>card.scrollHeight<=card.clientHeight'), '商馆未完整展示'
+            print('海图与商馆间距：',round(shop['y']-chart['y']-chart['height'],1))
         for quality in [91, 86, 80, 75]:
             image = page.screenshot(type='jpeg', quality=quality)
             if len(image)<=262144: break
@@ -37,12 +44,21 @@ with ExitStack() as stack:
         print(shot['name'],len(image),flush=True)
     page.goto(base)
     page.get_by_role('button',name='扬帆起航').click()
+    page.keyboard.press('f');page.wait_for_function("document.querySelector('#ammo').textContent.includes('链弹')")
+    page.keyboard.press('e');page.locator('[data-do="accept"][data-item="0"]').click()
+    assert '快运' in page.locator('#contract').inner_text()
+    for item,name in [(1,'讨伐'),(2,'打捞')]:
+        page.locator(f'[data-do="accept"][data-item="{item}"]').click()
+        assert name in page.locator('#contract').inner_text()
+    page.locator('[data-do="upgrade"][data-item="0"]').click()
+    assert page.locator('#mass').inner_text()=='16 / 52' and page.locator('#gold').inner_text()=='122'
+    page.locator('[data-do="leave"]').click()
     page.keyboard.press('s'); page.wait_for_function("document.querySelector('#bearing').textContent.includes('半帆')")
     page.keyboard.press('Space'); page.wait_for_function("document.querySelector('#reload').textContent.endsWith('%')")
     page.keyboard.press('q'); page.wait_for_function("document.querySelector('#mass').textContent.startsWith('13')")
     page.keyboard.press('Tab');page.keyboard.press('m');page.wait_for_function("document.querySelector('#sound').textContent.includes('静音')")
     assert not problems,problems
-    print('起航、降帆、齐射、抛货、静音与外联检查通过')
+    print('起航、双弹种、签约与换约、货舱升级、齐射及外联检查通过')
     browser.close()
 
 # 两次执行正式入口，比较全部文件的相对路径和内容摘要。
