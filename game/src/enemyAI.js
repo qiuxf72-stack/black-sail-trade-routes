@@ -1,0 +1,10 @@
+import {buildRoyalBroadsideFrigate,buildGoldCanvasMerchant} from './shipModels.js';
+export function spawnTradeConvoy(scene,kind,x,z,heading=0){const ship=kind==='merchant'?buildGoldCanvasMerchant():buildRoyalBroadsideFrigate();ship.position.set(x,0,z);ship.rotation.y=heading;scene.add(ship);return {ship,kind,hull:kind==='merchant'?42:74,heading,mode:'巡航',timer:5,panic:0,alive:true};}
+export function keepClearOfReefs(ship,islands,radius=8){for(const island of islands){const dx=ship.position.x-island.x,dz=ship.position.z-island.z,dist=Math.hypot(dx,dz);if(dist<radius){ship.position.x=island.x+(dx||.01)/Math.max(.01,dist)*radius;ship.position.z=island.z+dz/Math.max(.01,dist)*radius;}}}
+export function updateFleetTactics(fleet,player,dt,time,volley){for(const actor of fleet){if(!actor.alive)continue;const pos=actor.ship.position,dx=player.position.x-pos.x,dz=player.position.z-pos.z,distance=Math.hypot(dx,dz),bearing=Math.atan2(-dz,dx);actor.timer-=dt;actor.panic=Math.max(0,actor.panic-dt);let aim=actor.heading,speed=2;
+ if(actor.kind==='merchant'){actor.mode=actor.panic?'逃跑':'商运';aim=actor.panic?bearing+Math.PI:Math.sin(time*.016)*.8;speed=actor.panic?8:2.4;}
+ else if(actor.hull<20){actor.mode='撤退';aim=bearing+Math.PI;speed=5.4;}
+ else if(distance>80){actor.mode='巡航';aim=bearing+.26*Math.sin(time*.08);speed=3.8;}
+ else if(distance>31){actor.mode='追击';aim=bearing;speed=5;}
+ else {actor.mode='侧舷齐射';aim=bearing+Math.PI/2+(distance<17?.42:-.22);speed=3.6;if(actor.timer<=0&&Math.abs(Math.cos(actor.heading-bearing))<.52){volley(actor);actor.timer=6.8;}}
+ const error=Math.atan2(Math.sin(aim-actor.heading),Math.cos(aim-actor.heading));actor.heading+=Math.max(-dt*.83,Math.min(dt*.83,error));pos.x+=Math.cos(actor.heading)*speed*dt;pos.z-=Math.sin(actor.heading)*speed*dt;actor.ship.rotation.set(.035*Math.sin(time+pos.x),actor.heading,.022*Math.cos(time*.85),'YXZ');pos.y=.1*Math.sin(time+pos.z);if(distance<6){pos.x-=dx*.55*dt;pos.z-=dz*.55*dt;}}}
